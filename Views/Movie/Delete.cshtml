@@ -1,0 +1,19 @@
+@model tp_git.Models.Movie
+
+<h2>Supprimer un film</h2>
+
+<h3 class="text-danger">Êtes-vous sûr de vouloir supprimer ce film ?</h3>
+
+<dl class="row">
+    <dt class="col-sm-2">Id</dt>
+    <dd class="col-sm-10">@Model.Id</dd>
+
+    <dt class="col-sm-2">Nom</dt>
+    <dd class="col-sm-10">@Model.Name</dd>
+</dl>
+
+<form asp-action="DeleteConfirmed" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Supprimer</button>
+    <a asp-action="Index">Annuler</a>
+</form>
