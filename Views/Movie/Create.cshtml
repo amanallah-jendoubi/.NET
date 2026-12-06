@@ -1,11 +1,25 @@
 @model tp_git.Models.Movie
-
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var genres = (SelectList)ViewData["GenreId"]!;
+}
 <h2>Ajouter un film</h2>
 
 <form asp-action="Create" method="post">
-    <label asp-for="Name"></label>
-    <input asp-for="Name" />
-    <button type="submit">Enregistrer</button>
-</form>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-<a asp-action="Index">Retour à la liste</a>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="GenreId" class="form-label">Genre</label>
+        <select asp-for="GenreId" class="form-select" asp-items="genres"></select>
+        <span asp-validation-for="GenreId" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a asp-action="Index">Retour à la liste</a>
+</form>

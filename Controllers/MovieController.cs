@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using tp_git.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+
 
 namespace tp_git.Controllers;
 
@@ -22,7 +25,7 @@ public class MovieController : Controller
         ViewData["IdSort"]   = sortOrder == "id" ? "id_desc" : "id";
         ViewData["NameSort"] = sortOrder == "name" ? "name_desc" : "name";
 
-        IQueryable<Movie> query = _context.Movies;
+        IQueryable<Movie> query = _context.Movies.Include(m => m.Genre);
 
         query = sortOrder switch
         {
@@ -48,24 +51,35 @@ public class MovieController : Controller
         return View(movies);
     }
 
-    public async Task<IActionResult> Details(int id)
+public async Task<IActionResult> Details(int id)
     {
-        var movie = await _context.Movies.FirstOrDefaultAsync(m => m.Id == id);
+        var movie = await _context.Movies
+            .Include(m => m.Genre)
+            .FirstOrDefaultAsync(m => m.Id == id);
         if (movie == null) return NotFound();
         return View(movie);
     }
 
-    public IActionResult Create() => View();
+    public IActionResult Create()
+    {
+        ViewData["GenreId"] = new SelectList(_context.Genres, "Id", "Name");
+        return View();
+    }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Movie movie)
     {
-        _context.Movies.Add(movie);
-        await _context.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        if (ModelState.IsValid)
+        {
+            _context.Movies.Add(movie);
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+        ViewData["GenreId"] = new SelectList(_context.Genres, "Id", "Name", movie.GenreId);
+        return View(movie);
     }
-    
-    // GET: /Movie/Edit/5
+
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null) return NotFound();
@@ -73,10 +87,10 @@ public class MovieController : Controller
         var movie = await _context.Movies.FindAsync(id);
         if (movie == null) return NotFound();
 
+        ViewData["GenreId"] = new SelectList(_context.Genres, "Id", "Name", movie.GenreId);
         return View(movie);
     }
 
-    // POST: /Movie/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Movie movie)
@@ -98,8 +112,10 @@ public class MovieController : Controller
             }
             return RedirectToAction(nameof(Index));
         }
+        ViewData["GenreId"] = new SelectList(_context.Genres, "Id", "Name", movie.GenreId);
         return View(movie);
     }
+
 
     // GET: /Movie/Delete/5
     public async Task<IActionResult> Delete(int? id)
