@@ -1,0 +1,10 @@
+@model List<tp_git.Models.Movie>
+
+<h1>Liste des films</h1>
+
+<ul>
+    @foreach (var movie in Model)
+    {
+        <li>@movie.Id - @movie.Name</li>
+    }
+</ul>
