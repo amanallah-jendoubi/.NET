@@ -9,7 +9,16 @@ public class ApplicationDbContext : DbContext
     {
     }
 
-    public DbSet<Movie> Movies { get; set; }
-    public DbSet<Genre> Genres { get; set; }
-    public DbSet<Customer> Customers { get; set; }
+    public DbSet<Movie> Movies => Set<Movie>();
+    public DbSet<Genre> Genres => Set<Genre>();
+    public DbSet<Customer> Customers => Set<Customer>();
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+            modelBuilder.Entity<Genre>().HasData(
+                new Genre { Id = 1, Name = "Action" },
+                new Genre { Id = 2, Name = "Drame" },
+                new Genre { Id = 3, Name = "Comédie" });
+    }
+
+
 }

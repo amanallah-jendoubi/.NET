@@ -11,8 +11,8 @@ using tp_git.Models;
 namespace tp_git.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261206173706_ChangeGenreAndMovieTypes")]
-    partial class ChangeGenreAndMovieTypes
+    [Migration("20261206180947_SeedGenres")]
+    partial class SeedGenres
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -56,6 +56,23 @@ namespace tp_git.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Genres");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Action"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Drame"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Comédie"
+                        });
                 });
 
             modelBuilder.Entity("tp_git.Models.Movie", b =>
