@@ -1,12 +1,21 @@
 @model IEnumerable<tp_git.Models.Movie>
+@{
+    var currentPage = (int)ViewData["Page"]!;
+    var totalPages = (int)ViewData["TotalPages"]!;
+    var sort = ViewData["CurrentSort"] as string;
+}
 
 <h2 class="title">Liste des films</h2>
 
 <p><a asp-action="Create">Ajouter un film</a></p>
 
-<table class="movies">
+<table class="table table-striped text-center">
     <thead>
-        <tr><th>Id</th><th>Nom</th><th>Actions</th></tr>
+        <tr>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["IdSort"]">Id</a></th>
+            <th><a asp-action="Index" asp-route-sortOrder="@ViewData["NameSort"]">Nom</a></th>
+            <th>Actions</th>
+        </tr>
     </thead>
     <tbody>
         @foreach (var item in Model)
@@ -23,3 +32,15 @@
         }
     </tbody>
 </table>
+
+<nav>
+    @if (currentPage > 1)
+    {
+        <a asp-action="Index" asp-route-sortOrder="@sort" asp-route-page="@(currentPage - 1)">&laquo; Précédent</a>
+    }
+    <span> Page @currentPage / @totalPages </span>
+    @if (currentPage < totalPages)
+    {
+        <a asp-action="Index" asp-route-sortOrder="@sort" asp-route-page="@(currentPage + 1)">Suivant &raquo;</a>
+    }
+</nav>

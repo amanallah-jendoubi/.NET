@@ -13,9 +13,38 @@ public class MovieController : Controller
     {
         _context = context;
     }
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? sortOrder, int page = 1)
     {
-        var movies = await _context.Movies.ToListAsync();
+        const int pageSize = 5;
+
+        // Mémorise le tri courant et le "prochain" tri pour les liens d'en-tête
+        ViewData["CurrentSort"] = sortOrder;
+        ViewData["IdSort"]   = sortOrder == "id" ? "id_desc" : "id";
+        ViewData["NameSort"] = sortOrder == "name" ? "name_desc" : "name";
+
+        IQueryable<Movie> query = _context.Movies;
+
+        query = sortOrder switch
+        {
+            "id"        => query.OrderBy(m => m.Id),
+            "id_desc"   => query.OrderByDescending(m => m.Id),
+            "name"      => query.OrderBy(m => m.Name),
+            "name_desc" => query.OrderByDescending(m => m.Name),
+            _           => query.OrderBy(m => m.Id)
+        };
+
+        var totalItems = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
+        page = Math.Max(1, Math.Min(page, Math.Max(totalPages, 1)));
+
+        var movies = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        ViewData["Page"] = page;
+        ViewData["TotalPages"] = totalPages;
+
         return View(movies);
     }
 
