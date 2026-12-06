@@ -1,10 +1,19 @@
-@model List<tp_git.Models.Movie>
+@model tp_git.ViewModels.MovieCustomerViewModel
 
-<h1>Liste des films</h1>
+<h2 class="title">Client : @Model.Customer.Name</h2>
 
-<ul>
-    @foreach (var movie in Model)
-    {
-        <li>@movie.Id - @movie.Name</li>
-    }
-</ul>
+<table class="movies">
+    <thead>
+        <tr><th>Id</th><th>Nom</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Movies)
+        {
+            <tr>
+                <td>@item.Id</td>
+                <td>@item.Name</td>
+                <td><a asp-action="Details" asp-route-id="@item.Id">Détails</a></td>
+            </tr>
+        }
+    </tbody>
+</table>

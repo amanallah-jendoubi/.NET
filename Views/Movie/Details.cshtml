@@ -1,0 +1,20 @@
+@model tp_git.Models.Movie
+
+<style>
+    .card { width: 400px; margin: 40px auto; padding: 20px 30px; border: 1px solid #ccc;
+            border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+    .card h2 { text-align: center; margin-top: 0; }
+    .details { display: grid; grid-template-columns: 120px 1fr; gap: 10px 20px; }
+    .details dt { font-weight: bold; text-align: right; }
+    .details dd { margin: 0; }
+    .back { display: block; text-align: center; margin-top: 20px; }
+</style>
+
+<div class="card">
+    <h2>Détails du film</h2>
+    <dl class="details">
+        <dt>Id</dt>   <dd>@Model.Id</dd>
+        <dt>Nom</dt>  <dd>@Model.Name</dd>
+    </dl>
+    <a class="back" asp-action="Index">Retour à la liste</a>
+</div>
