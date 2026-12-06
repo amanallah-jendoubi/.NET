@@ -1,12 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
-using tp_git.Models;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Rendering;
-
-
+using Microsoft.EntityFrameworkCore;
+using tp_git.Models;
 
 namespace tp_git.Controllers;
-
 
 public class MovieController : Controller
 {
@@ -16,13 +13,15 @@ public class MovieController : Controller
     {
         _context = context;
     }
-    public async Task<IActionResult> Index(string? sortOrder, int page = 1)
-    {
-        const int pageSize = 5;
 
-        // Mémorise le tri courant et le "prochain" tri pour les liens d'en-tête
+    // GET: /Movie?sortOrder=name_desc&page=2&pageSize=5
+    public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
+    {
+        pageSize = Math.Clamp(pageSize, 1, 50);
+
         ViewData["CurrentSort"] = sortOrder;
-        ViewData["IdSort"]   = sortOrder == "id" ? "id_desc" : "id";
+        ViewData["PageSize"] = pageSize;
+        ViewData["IdSort"] = sortOrder == "id" ? "id_desc" : "id";
         ViewData["NameSort"] = sortOrder == "name" ? "name_desc" : "name";
 
         IQueryable<Movie> query = _context.Movies.Include(m => m.Genre);
@@ -51,7 +50,7 @@ public class MovieController : Controller
         return View(movies);
     }
 
-public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id)
     {
         var movie = await _context.Movies
             .Include(m => m.Genre)
@@ -68,7 +67,7 @@ public async Task<IActionResult> Details(int id)
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Movie movie)
+    public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
     {
         if (ModelState.IsValid)
         {
@@ -93,7 +92,7 @@ public async Task<IActionResult> Details(int id)
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Movie movie)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,GenreId")] Movie movie)
     {
         if (id != movie.Id) return NotFound();
 
@@ -116,19 +115,20 @@ public async Task<IActionResult> Details(int id)
         return View(movie);
     }
 
-
     // GET: /Movie/Delete/5
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null) return NotFound();
 
-        var movie = await _context.Movies.FirstOrDefaultAsync(m => m.Id == id);
+        var movie = await _context.Movies
+            .Include(m => m.Genre)
+            .FirstOrDefaultAsync(m => m.Id == id);
         if (movie == null) return NotFound();
 
         return View(movie);
     }
 
-    // POST: /Movie/Delete/5
+    // POST: /Movie/DeleteConfirmed/5
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
