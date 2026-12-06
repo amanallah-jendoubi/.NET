@@ -1,13 +1,13 @@
-@model tp_git.ViewModels.MovieCustomerViewModel
+@model IEnumerable<tp_git.Models.Movie>
 
-<h2 class="title">Client : @Model.Customer.Name</h2>
+<h2 class="title">Liste des films</h2>
 
 <table class="movies">
     <thead>
         <tr><th>Id</th><th>Nom</th><th>Actions</th></tr>
     </thead>
     <tbody>
-        @foreach (var item in Model.Movies)
+        @foreach (var item in Model)
         {
             <tr>
                 <td>@item.Id</td>

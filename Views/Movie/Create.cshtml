@@ -1,0 +1,11 @@
+@model tp_git.Models.Movie
+
+<h2>Ajouter un film</h2>
+
+<form asp-action="Create" method="post">
+    <label asp-for="Name"></label>
+    <input asp-for="Name" />
+    <button type="submit">Enregistrer</button>
+</form>
+
+<a asp-action="Index">Retour à la liste</a>

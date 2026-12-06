@@ -1,35 +1,39 @@
 using Microsoft.AspNetCore.Mvc;
 using tp_git.Models;
-using tp_git.ViewModels;
-
+using Microsoft.EntityFrameworkCore;
 
 namespace tp_git.Controllers;
 
+
 public class MovieController : Controller
 {
-    private static readonly List<Movie> _movies = new()
-    {
-        new Movie { Id = 1, Name = "Movie 1" },
-        new Movie { Id = 2, Name = "Movie 2" },
-        new Movie { Id = 3, Name = "Movie 3" },
-        new Movie { Id = 4, Name = "Movie 4" },
-    };
+    private readonly ApplicationDbContext _context;
 
-    public IActionResult Index()
+    public MovieController(ApplicationDbContext context)
     {
-        var vm = new MovieCustomerViewModel
-        {
-            Customer = new Customer { Id = 1, Name = "Customer 1" },
-            Movies = _movies
-        };
-        return View(vm);
+        _context = context;
+    }
+    public async Task<IActionResult> Index()
+    {
+        var movies = await _context.Movies.ToListAsync();
+        return View(movies);
     }
 
-    public IActionResult Details(int id)
+    public async Task<IActionResult> Details(int id)
     {
-        var movie = _movies.FirstOrDefault(m => m.Id == id);
+        var movie = await _context.Movies.FirstOrDefaultAsync(m => m.Id == id);
         if (movie == null) return NotFound();
         return View(movie);
+    }
+
+    public IActionResult Create() => View();
+
+    [HttpPost]
+    public async Task<IActionResult> Create(Movie movie)
+    {
+        _context.Movies.Add(movie);
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
     }
 
 
