@@ -2,6 +2,8 @@
 
 <h2 class="title">Liste des films</h2>
 
+<p><a asp-action="Create">Ajouter un film</a></p>
+
 <table class="movies">
     <thead>
         <tr><th>Id</th><th>Nom</th><th>Actions</th></tr>
@@ -12,7 +14,11 @@
             <tr>
                 <td>@item.Id</td>
                 <td>@item.Name</td>
-                <td><a asp-action="Details" asp-route-id="@item.Id">Détails</a></td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id">Détails</a> |
+                    <a asp-action="Edit" asp-route-id="@item.Id">Modifier</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                </td>
             </tr>
         }
     </tbody>
