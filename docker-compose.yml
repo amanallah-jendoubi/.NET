@@ -9,6 +9,17 @@ services:
       - "1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
+  mongo:
+      image: mongo:4.4
+      container_name: mongo
+      environment:
+        MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+        MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      ports:
+        - "27017:27017"
+      volumes:
+        - mongo_data:/data/db
 
 volumes:
   sqlserver_data:
+  mongo_data:
