@@ -8,12 +8,14 @@
 <h2 class="title">Liste des films</h2>
 
 <p><a asp-action="Create">Ajouter un film</a></p>
+<p><a asp-controller="Customer" asp-action="Index">Clients</a></p>
 
 <table class="table table-striped text-center">
     <thead>
         <tr>
             <th><a asp-action="Index" asp-route-sortOrder="@ViewData["IdSort"]">Id</a></th>
             <th><a asp-action="Index" asp-route-sortOrder="@ViewData["NameSort"]">Nom</a></th>
+            <th>Genre</th>
             <th>Actions</th>
         </tr>
     </thead>
@@ -23,6 +25,7 @@
             <tr>
                 <td>@item.Id</td>
                 <td>@item.Name</td>
+                <td>@item.Genre?.Name</td>
                 <td>
                     <a asp-action="Details" asp-route-id="@item.Id">Détails</a> |
                     <a asp-action="Edit" asp-route-id="@item.Id">Modifier</a> |

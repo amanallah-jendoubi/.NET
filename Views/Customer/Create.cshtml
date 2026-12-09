@@ -1,0 +1,44 @@
+@model tp_git.Models.Customer
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+<h2>Ajouter un client</h2>
+
+@if (ViewBag.Errors is IEnumerable<string> errors && errors.Any())
+{
+    <div class="text-danger">
+        <ul>
+            @foreach (var error in errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="MembershipTypeId" class="form-label">Type d'abonnement</label>
+        <select asp-for="MembershipTypeId" class="form-select"
+                asp-items="(SelectList)ViewBag.Memberships">
+            <option value="">Choisir un abonnement</option>
+        </select>
+        <span asp-validation-for="MembershipTypeId" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Créer</button>
+    <a asp-action="Index">Retour à la liste</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -3,3 +3,7 @@
 <h2>Détails du client</h2>
 <p>Id : @Model.Id</p>
 <p>Nom : @Model.Name</p>
+<p>Email : @Model.Email</p>
+<p>Abonnement : @Model.MembershipType?.Name</p>
+<p>Remise : @Model.MembershipType?.DiscountPercent %</p>
+<a asp-action="Index">Retour à la liste</a>

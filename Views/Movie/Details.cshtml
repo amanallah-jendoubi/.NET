@@ -1,20 +1,120 @@
-@model tp_git.Models.Movie
+@model tp_git.ViewModels.MovieDetailsViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
 
-<style>
-    .card { width: 400px; margin: 40px auto; padding: 20px 30px; border: 1px solid #ccc;
-            border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
-    .card h2 { text-align: center; margin-top: 0; }
-    .details { display: grid; grid-template-columns: 120px 1fr; gap: 10px 20px; }
-    .details dt { font-weight: bold; text-align: right; }
-    .details dd { margin: 0; }
-    .back { display: block; text-align: center; margin-top: 20px; }
-</style>
+<h2>Détails du film</h2>
 
-<div class="card">
-    <h2>Détails du film</h2>
-    <dl class="details">
-        <dt>Id</dt>   <dd>@Model.Id</dd>
-        <dt>Nom</dt>  <dd>@Model.Name</dd>
-    </dl>
-    <a class="back" asp-action="Index">Retour à la liste</a>
-</div>
+@if (TempData["RentalMessage"] is string rentalMessage)
+{
+    <div class="alert @(TempData["RentalSucceeded"] is true ? "alert-success" : "alert-danger")">
+        @rentalMessage
+    </div>
+}
+@if (TempData["ReviewMessage"] is string reviewMessage)
+{
+    <div class="alert alert-success">@reviewMessage</div>
+}
+
+<dl class="row">
+    <dt class="col-sm-2">Id</dt>
+    <dd class="col-sm-10">@Model.Movie.Id</dd>
+    <dt class="col-sm-2">Nom</dt>
+    <dd class="col-sm-10">@Model.Movie.Name</dd>
+    <dt class="col-sm-2">Genre</dt>
+    <dd class="col-sm-10">@Model.Movie.Genre?.Name</dd>
+    <dt class="col-sm-2">Disponibilité</dt>
+    <dd class="col-sm-10">@(Model.Movie.IsAvailable ? "Disponible" : "Loué")</dd>
+    <dt class="col-sm-2">Note moyenne</dt>
+    <dd class="col-sm-10">@(Model.AverageRating?.ToString("0.0") ?? "Aucune note")</dd>
+</dl>
+
+@if (Model.Movie.IsAvailable && Model.Customers.Count > 0)
+{
+    <form asp-action="Rent" method="post" class="mb-4">
+        <input type="hidden" name="movieId" value="@Model.Movie.Id" />
+        <div class="mb-2">
+            <label for="customerId" class="form-label">Client</label>
+            <select id="customerId" name="customerId" class="form-select"
+                    asp-items="@(new SelectList(Model.Customers, "Id", "Name"))"></select>
+        </div>
+        <button type="submit" class="btn btn-primary">Louer</button>
+    </form>
+}
+else if (Model.Movie.IsAvailable)
+{
+    <p>Aucun client n'est disponible pour effectuer une location.</p>
+}
+
+<h3>Avis des clients</h3>
+@if (Model.Reviews.Count == 0)
+{
+    <p>Aucun avis pour ce film.</p>
+}
+else
+{
+    <ul class="list-group mb-4">
+        @foreach (var review in Model.Reviews)
+        {
+            <li class="list-group-item">
+                <strong>@review.ReviewerName</strong> — @review.Rating/5
+                @if (review.Spoiler == true)
+                {
+                    <span class="badge text-bg-warning">Spoiler</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(review.Comment))
+                {
+                    <p class="mb-1">@review.Comment</p>
+                }
+                @if (review.Tags.Count > 0)
+                {
+                    <small>Étiquettes : @string.Join(", ", review.Tags)</small>
+                }
+                @if (!string.IsNullOrWhiteSpace(review.Language))
+                {
+                    <small> · Langue : @review.Language</small>
+                }
+            </li>
+        }
+    </ul>
+}
+
+<h3>Donner un avis</h3>
+<form asp-action="AddReview" method="post" class="mb-4">
+    <input asp-for="NewReview.MovieId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="NewReview.ReviewerName" class="form-label">Votre nom</label>
+        <input asp-for="NewReview.ReviewerName" class="form-control" />
+        <span asp-validation-for="NewReview.ReviewerName" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="NewReview.Rating" class="form-label">Note (1 à 5)</label>
+        <input asp-for="NewReview.Rating" class="form-control" />
+        <span asp-validation-for="NewReview.Rating" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="NewReview.Comment" class="form-label">Commentaire</label>
+        <textarea asp-for="NewReview.Comment" class="form-control"></textarea>
+        <span asp-validation-for="NewReview.Comment" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="NewReview.Tags" class="form-label">Étiquettes (séparées par des virgules)</label>
+        <input asp-for="NewReview.Tags" class="form-control" />
+        <span asp-validation-for="NewReview.Tags" class="text-danger"></span>
+    </div>
+    <div class="form-check mb-3">
+        <input asp-for="NewReview.Spoiler" class="form-check-input" />
+        <label asp-for="NewReview.Spoiler" class="form-check-label">Contient un spoiler</label>
+    </div>
+    <div class="mb-3">
+        <label asp-for="NewReview.Language" class="form-label">Langue</label>
+        <input asp-for="NewReview.Language" class="form-control" />
+        <span asp-validation-for="NewReview.Language" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Envoyer l'avis</button>
+</form>
+
+<a asp-action="Index">Retour à la liste</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
