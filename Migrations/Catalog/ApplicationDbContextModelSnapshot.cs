@@ -21,23 +21,6 @@ namespace tp_git.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("tp_git.Models.Customer", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Customers");
-                });
-
             modelBuilder.Entity("tp_git.Models.Genre", b =>
                 {
                     b.Property<int>("Id")
@@ -69,6 +52,11 @@ namespace tp_git.Migrations
                         {
                             Id = 3,
                             Name = "Comédie"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Science-fiction"
                         });
                 });
 
@@ -83,15 +71,53 @@ namespace tp_git.Migrations
                     b.Property<int>("GenreId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsAvailable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.HasKey("Id");
 
                     b.HasIndex("GenreId");
 
                     b.ToTable("Movies");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1001,
+                            GenreId = 4,
+                            IsAvailable = true,
+                            Name = "Inception",
+                            RowVersion = new byte[0]
+                        },
+                        new
+                        {
+                            Id = 1002,
+                            GenreId = 1,
+                            IsAvailable = true,
+                            Name = "Gladiator",
+                            RowVersion = new byte[0]
+                        },
+                        new
+                        {
+                            Id = 1003,
+                            GenreId = 4,
+                            IsAvailable = true,
+                            Name = "Interstellar",
+                            RowVersion = new byte[0]
+                        });
                 });
 
             modelBuilder.Entity("tp_git.Models.Movie", b =>
@@ -99,7 +125,7 @@ namespace tp_git.Migrations
                     b.HasOne("tp_git.Models.Genre", "Genre")
                         .WithMany("Movies")
                         .HasForeignKey("GenreId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Genre");
