@@ -1,0 +1,32 @@
+@model IReadOnlyList<tp_git.ViewModels.RentalHistoryItemVm>
+@{
+    ViewData["Title"] = "Mes locations";
+}
+
+<h1>Mes locations</h1>
+@if (TempData["RentalMessage"] is string message)
+{
+    <div class="alert @(TempData["RentalSucceeded"] is true ? "alert-success" : "alert-warning")">
+        @message
+    </div>
+}
+@if (Model.Count == 0)
+{
+    <p>Vous n'avez pas encore loué de film.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead><tr><th>Film</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var rental in Model)
+        {
+            <tr>
+                <td>@rental.MovieName</td>
+                <td>@rental.RentedAt.ToLocalTime().ToString("g")</td>
+                <td><a asp-action="Details" asp-route-id="@rental.Id">Détails</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

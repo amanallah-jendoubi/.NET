@@ -1,11 +1,18 @@
 @model IEnumerable<tp_git.Models.Genre>
 
 <h2>Genres</h2>
-<p><a asp-action="Create">Ajouter un genre</a></p>
+@if (TempData["GenreError"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+@if (User.IsInRole("Admin"))
+{
+    <p><a asp-action="Create">Ajouter un genre</a></p>
+}
 
 <table class="table table-striped">
     <thead>
-        <tr><th>Id</th><th>Nom</th></tr>
+        <tr><th>Id</th><th>Nom</th><th>Films</th><th></th></tr>
     </thead>
     <tbody>
         @foreach (var item in Model)
@@ -13,6 +20,15 @@
             <tr>
                 <td>@item.Id</td>
                 <td>@item.Name</td>
+                <td><a asp-controller="Movie" asp-action="AvailableByGenre" asp-route-genreId="@item.Id">Films disponibles</a></td>
+                <td>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <form asp-action="Delete" asp-route-id="@item.Id" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                        </form>
+                    }
+                </td>
             </tr>
         }
     </tbody>

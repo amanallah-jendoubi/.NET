@@ -1,0 +1,30 @@
+@model tp_git.ViewModels.PagedResult<tp_git.ViewModels.MovieListItemVm>
+@{
+    ViewData["Title"] = "Films disponibles";
+}
+
+<h1>Films disponibles — @ViewBag.GenreName</h1>
+<table class="table table-striped">
+    <thead><tr><th>Titre</th><th>Genre</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var movie in Model.Items)
+    {
+        <tr>
+            <td>@movie.Name</td>
+            <td>@movie.GenreName</td>
+            <td><a asp-action="Details" asp-route-id="@movie.Id">Détails</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
+<nav>
+    @if (Model.Page > 1)
+    {
+        <a asp-action="AvailableByGenre" asp-route-genreId="@ViewBag.GenreId" asp-route-page="@(Model.Page - 1)" asp-route-pageSize="@Model.PageSize">Précédent</a>
+    }
+    <span> Page @Model.Page / @Model.TotalPages </span>
+    @if (Model.Page < Model.TotalPages)
+    {
+        <a asp-action="AvailableByGenre" asp-route-genreId="@ViewBag.GenreId" asp-route-page="@(Model.Page + 1)" asp-route-pageSize="@Model.PageSize">Suivant</a>
+    }
+</nav>

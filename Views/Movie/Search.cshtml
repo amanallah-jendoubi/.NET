@@ -1,0 +1,42 @@
+@model IReadOnlyList<tp_git.ViewModels.MovieListItemVm>
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Recherche";
+}
+
+<h1>Rechercher un film</h1>
+<form asp-action="Search" method="get" class="row g-3 mb-4">
+    <div class="col-md-4">
+        <label for="keyword" class="form-label">Titre</label>
+        <input id="keyword" name="keyword" value="@ViewBag.Keyword" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label for="genreId" class="form-label">Genre</label>
+        <select id="genreId" name="genreId" asp-items="(SelectList)ViewBag.Genres" class="form-select">
+            <option value="">Tous les genres</option>
+        </select>
+    </div>
+    <div class="col-md-2 form-check align-self-end">
+        <input id="onlyAvailable" name="onlyAvailable" value="true" type="checkbox"
+               checked="@(ViewBag.OnlyAvailable == true)" class="form-check-input" />
+        <label for="onlyAvailable" class="form-check-label">Disponibles</label>
+    </div>
+    <div class="col-md-2 align-self-end">
+        <button type="submit" class="btn btn-primary">Rechercher</button>
+    </div>
+</form>
+
+<table class="table table-striped">
+    <thead><tr><th>Titre</th><th>Genre</th><th>Disponibilité</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var movie in Model)
+    {
+        <tr>
+            <td>@movie.Name</td>
+            <td>@movie.GenreName</td>
+            <td>@(movie.IsAvailable ? "Disponible" : "Loué")</td>
+            <td><a asp-action="Details" asp-route-id="@movie.Id">Détails</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
