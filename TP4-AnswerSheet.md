@@ -1,81 +1,81 @@
-# TP4 — Layered Architecture, LINQ and Identity
+# TP4 — Architecture en couches, LINQ et Identity
 
-This report follows the implementation in this repository. I kept the existing catalog, rental and MongoDB review stores, and added a separate Identity context. The app builds, the three EF migrations apply, and the public/protected routes were smoke-tested locally. Screenshots are intentionally left for the final run with the chosen administrator credentials.
+Ce compte rendu décrit la solution de ce dépôt. J’ai conservé les bases de données existantes pour le catalogue, les locations et les avis MongoDB, puis ajouté un contexte Identity dédié. Le projet compile, les trois migrations EF ont été appliquées et les routes publiques et protégées ont été vérifiées localement. Les captures d’écran restent à ajouter lors de la session finale avec les identifiants administrateur choisis.
 
-## What I implemented
+## Ce que j’ai réalisé
 
-- Controllers now call services; services use repositories rather than depending on DbContexts.
-- A generic EF repository is shared through context-specific repositories. MongoDB reviews use their own repository.
-- Movie and rental services contain the requested LINQ operations, including search, pagination, counts, rental statistics and cross-context history.
-- ASP.NET Core Identity uses a dedicated SQL database. Registration collects a city and creates a linked customer. Roles are `Admin` and `Customer`.
-- Catalog reads are public; catalog changes require `Admin`; rentals and rental history require a signed-in user. A customer can only see their own rental details.
-- Movie availability is protected with the existing SQL Server `rowversion` column. A failed rental write attempts a guarded compensation.
+- Les contrôleurs appellent maintenant des services, qui utilisent des repositories au lieu de dépendre directement des DbContexts.
+- Le repository EF générique est utilisé par des repositories spécialisés selon le contexte. Les avis MongoDB ont leur propre repository.
+- Les services Movie et Rental contiennent les requêtes LINQ demandées : recherche, pagination, comptages, statistiques de locations et historique réparti entre plusieurs contextes.
+- ASP.NET Core Identity utilise une base SQL dédiée. L’inscription demande la ville et crée un client associé. Les rôles `Admin` et `Customer` sont créés.
+- La consultation du catalogue est publique ; sa modification est réservée à l’administrateur. La location et l’historique nécessitent une connexion. Un client ne peut consulter que ses propres locations.
+- La disponibilité des films est protégée par la colonne SQL Server `rowversion` déjà présente. Si l’enregistrement de la location échoue, le service tente une compensation conditionnelle.
 
-## Answers
+## Réponses aux questions
 
-### Q1 — Why can generic repository resolution fail with two DbContexts?
+### Q1 — Pourquoi la résolution d’un repository générique peut-elle échouer avec deux DbContexts ?
 
-The generic repository needs a DbContext to construct itself. This app has a catalog context and a rental context (and TP4 adds an Identity context). Registering an unqualified `IGenericRepository<T>` does not tell dependency injection which context should back a particular entity. If the repository constructor asks for the base `DbContext`, that type is not registered by the normal `AddDbContext<ApplicationDbContext>()` calls; registering the base type would also make the choice ambiguous or couple it to one database.
+Le repository générique a besoin d’un DbContext pour être construit. L’application possède un contexte pour le catalogue et un autre pour les locations ; TP4 ajoute aussi un contexte Identity. Une inscription non spécialisée de `IGenericRepository<T>` n’indique pas à l’injection de dépendances quel contexte doit être utilisé pour chaque entité. Si le repository demande le type de base `DbContext`, ce type n’est pas enregistré par les appels habituels à `AddDbContext<ApplicationDbContext>()`. Enregistrer le type de base pourrait également rendre le choix ambigu ou le lier à une seule base.
 
-I kept `IGenericRepository<T>` as the shared contract, but made the EF implementation `GenericRepository<T,TContext>`. Concrete repositories bind each entity to its owning context—for example, movies and genres to the catalog context, and customers and rentals to the rental context. DI maps the interfaces to those concrete repositories. This makes the context choice explicit and avoids accidentally querying the wrong database. A second generic context parameter can also work, but it leaks context selection into more call sites.
+J’ai conservé `IGenericRepository<T>` comme contrat commun, mais l’implémentation EF est `GenericRepository<T,TContext>`. Les repositories concrets associent chaque entité à son contexte : les films et les genres au contexte du catalogue, les clients et les locations au contexte des locations. DI associe ensuite les interfaces à ces repositories spécialisés. Le contexte est ainsi choisi explicitement, ce qui évite d’interroger la mauvaise base. Un second paramètre générique pour le contexte est également possible, mais il propage ce choix dans davantage d’appels.
 
-### Q2 — Where should `SaveChangesAsync()` live?
+### Q2 — Où faut-il appeler `SaveChangesAsync()` ?
 
-The repository exposes `SaveChangesAsync()` but its add/update/remove methods only change the tracked set. The service decides when to save, because it owns the use case and can group changes to one context together. For a larger single-database transaction, a Unit of Work would make that boundary clearer. It cannot create an atomic transaction across the catalog and rental databases, so the rental service saves the availability change, saves the rental separately, and uses a guarded compensation if the second write fails.
+Le repository expose `SaveChangesAsync()`, mais ses méthodes d’ajout, de modification et de suppression ne font que modifier l’ensemble suivi par EF. C’est le service qui décide du moment où enregistrer, puisqu’il connaît le cas d’utilisation et peut regrouper les changements d’un même contexte. Pour une transaction plus importante dans une seule base, une Unit of Work rendrait cette limite plus claire. Elle ne permet toutefois pas de rendre atomiques les écritures dans les bases du catalogue et des locations : le service enregistre donc séparément la disponibilité et la location, puis tente une compensation protégée si la seconde écriture échoue.
 
-### Q3 — Why does the MongoDB review repository not inherit the generic EF repository?
+### Q3 — Pourquoi le repository MongoDB des avis n’hérite-t-il pas du repository EF générique ?
 
-The generic repository is based on EF concepts such as `DbContext`, `DbSet<T>`, tracked entities and `SaveChangesAsync()`. MongoDB uses collections and document operations instead. Pretending those operations have the same generic contract would hide important differences and lead to misleading methods. The review repository therefore has a small Mongo-specific interface.
+Le repository générique repose sur des concepts propres à EF, comme `DbContext`, `DbSet<T>`, le suivi des entités et `SaveChangesAsync()`. MongoDB utilise des collections et des opérations sur des documents. Leur imposer le même contrat masquerait ces différences et donnerait des méthodes trompeuses. Le repository des avis a donc une interface adaptée à MongoDB.
 
-### Q4 — Why can’t rental history be one LINQ join?
+### Q4 — Pourquoi l’historique des locations ne peut-il pas être obtenu par une seule jointure LINQ ?
 
-The rentals and movies live in different DbContexts and databases. EF Core translates a query using one provider and connection; it cannot turn a query spanning these contexts into one SQL statement.
+Les locations et les films se trouvent dans des DbContexts et des bases différents. EF Core traduit une requête à l’aide d’un seul fournisseur et d’une seule connexion ; il ne peut pas transformer une requête qui traverse ces contextes en une seule instruction SQL.
 
-The service uses two bounded queries: load the customer’s rentals from the rental database, then fetch all distinct movie IDs in one catalog query and map titles in memory. That avoids the N+1 pattern, where the service would issue one extra movie query for every rental.
+Le service utilise deux requêtes maîtrisées : il charge les locations du client depuis la base des locations, puis récupère tous les identifiants de films concernés en une seule requête dans la base du catalogue et associe les titres en mémoire. Cela évite le problème N+1, où une requête supplémentaire serait envoyée pour chaque location.
 
-### Q5 — What if `MovieService` is a singleton?
+### Q5 — Que se passerait-il si `MovieService` était un singleton ?
 
-`MovieService` depends on repositories that use scoped DbContexts. A singleton would capture those scoped dependencies and keep using them beyond their request scope. Depending on scope validation, the app may fail when resolving the service, or it may reuse a context that was meant to be short-lived. This is a captive dependency. The services and repositories are registered as scoped, matching the DbContext lifetime.
+`MovieService` dépend de repositories qui utilisent des DbContexts scoped. Un singleton capturerait ces dépendances scoped et les utiliserait au-delà de la durée de vie de la requête. Selon la validation des scopes, l’application pourrait échouer lors de la résolution du service ou réutiliser un contexte qui devait rester de courte durée. C’est une dépendance captive. Les services et repositories sont donc enregistrés en scoped, comme les DbContexts.
 
-### Q6 — Why use a third Identity context?
+### Q6 — Pourquoi utiliser un troisième contexte pour Identity ?
 
-The catalog context owns movies and genres; the rental context owns customers, memberships and rentals. Identity tables serve a different responsibility: authentication, password hashes, claims and roles. I put them in `AppIdentityDbContext` and a separate database so Identity migrations and changes do not mix with either business schema.
+Le contexte du catalogue gère les films et les genres ; celui des locations gère les clients, les abonnements et les locations. Les tables Identity ont une autre responsabilité : authentification, hachage des mots de passe, claims et rôles. Je les ai placées dans `AppIdentityDbContext` et dans une base distincte afin que leurs migrations et leurs évolutions restent séparées des deux schémas métier.
 
-`ApplicationUser.CustomerId` is a nullable integer, not a foreign key. The customer row and Identity user row are in separate databases, so SQL Server cannot enforce a normal cross-database foreign key between them. The application links and checks the IDs.
+`ApplicationUser.CustomerId` est un entier nullable, pas une clé étrangère. Le client et l’utilisateur Identity se trouvent dans des bases différentes ; SQL Server ne peut donc pas appliquer une clé étrangère normale entre eux. C’est l’application qui associe et vérifie ces identifiants.
 
-### Q7 — Why must authentication run before authorization?
+### Q7 — Pourquoi l’authentification doit-elle s’exécuter avant l’autorisation ?
 
-`UseAuthentication()` reads the sign-in cookie and populates `HttpContext.User`. `UseAuthorization()` then evaluates endpoint policies against that principal. If authorization runs first, a protected request is treated as anonymous before the cookie is read; the authorization middleware can challenge/redirect and stop the request before authentication gets a chance to run.
+`UseAuthentication()` lit le cookie de connexion et renseigne `HttpContext.User`. Ensuite, `UseAuthorization()` évalue les règles d’accès à partir de cet utilisateur. Si l’autorisation passe en premier, une requête protégée est considérée comme anonyme avant la lecture du cookie ; le middleware peut alors la refuser ou la rediriger sans laisser l’authentification s’exécuter.
 
-The pipeline in `Program.cs` therefore calls authentication before authorization.
+Dans `Program.cs`, l’authentification est donc placée avant l’autorisation.
 
-### Q8 — What if creating the second record fails during registration?
+### Q8 — Que se passe-t-il si la deuxième création échoue pendant l’inscription ?
 
-Identity and the customer are saved in separate databases, so there is no shared transaction. A failure between the writes can leave an orphaned record.
+L’utilisateur Identity et le client sont enregistrés dans deux bases distinctes, sans transaction commune. Une panne entre les deux écritures peut laisser un enregistrement orphelin.
 
-I create the customer first and then the Identity user with that `CustomerId`. If Identity account creation or role assignment fails, registration removes the customer; if role assignment fails after the user was created, it also removes the user. If compensation itself fails, the application logs it as a critical error rather than hiding the orphan. For a larger distributed system, an outbox/saga with retryable cleanup would be more durable.
+Je crée d’abord le client, puis l’utilisateur Identity avec le `CustomerId` correspondant. Si la création du compte ou l’attribution de son rôle échoue, l’inscription supprime le client ; si l’attribution du rôle échoue après la création de l’utilisateur, elle tente également de supprimer cet utilisateur. Si la compensation échoue elle aussi, l’application consigne une erreur critique au lieu de masquer le problème. Dans un système distribué plus important, une saga ou un outbox avec reprise serait plus robuste.
 
-### Q9 — What does a user see when authorization fails?
+### Q9 — Que voit l’utilisateur lorsqu’il n’a pas les droits nécessaires ?
 
-For these browser MVC pages, cookie authentication turns an unauthenticated challenge into a redirect to the Identity login page (HTTP 302). A signed-in user without the required role receives a forbid result; the cookie handler redirects to the access-denied page (also normally HTTP 302). The underlying authorization results are a challenge/401 for anonymous access and a forbid/403 for an authenticated user without the role; an API configured not to redirect would expose those status codes directly.
+Pour les pages MVC de cette application, l’authentification par cookie transforme le challenge d’un utilisateur anonyme en redirection vers la page de connexion (HTTP 302). Un utilisateur déjà connecté mais sans le rôle requis reçoit un résultat de refus ; le gestionnaire de cookies le redirige normalement vers la page d’accès refusé (également HTTP 302). Les résultats sous-jacents sont un challenge/401 pour l’accès anonyme et un forbid/403 pour un utilisateur connecté sans le rôle. Une API configurée sans redirection exposerait directement ces codes HTTP.
 
-### Q10 — How does the rental race happen, and how is it stopped?
+### Q10 — Comment se produit la course à la location et comment est-elle évitée ?
 
-Without a concurrency token, two requests can both read `IsAvailable == true`, both decide that the film is free, and both insert a rental. The final availability value is false, but two customers have rental rows.
+Sans jeton de concurrence, deux requêtes peuvent lire `IsAvailable == true` avant qu’aucune ne modifie le film. Elles peuvent toutes deux le considérer disponible et ajouter chacune une location. Le film finit marqué indisponible, mais deux clients ont obtenu une location.
 
-`Movie.RowVersion` is a SQL Server rowversion concurrency token. Both requests may read the same version, but only the first update can match it. SQL Server changes the version after that update; the second update matches zero rows and EF Core raises `DbUpdateConcurrencyException`. The service returns a “just rented by another customer” result instead of inserting a second rental. If writing the rental database fails after the catalog update, compensation only restores availability when the row still has the version produced by this request, so it does not overwrite a later change.
+`Movie.RowVersion` est un jeton de concurrence SQL Server. Les deux requêtes peuvent lire la même version, mais seule la première mise à jour la trouvera encore. SQL Server change la version après cette mise à jour ; la seconde ne trouve alors aucune ligne correspondante et EF Core lève `DbUpdateConcurrencyException`. Le service renvoie un message indiquant qu’un autre client vient de louer le film, sans ajouter une deuxième location. Si l’écriture dans la base des locations échoue après la mise à jour du catalogue, la compensation ne rétablit la disponibilité que si la ligne porte toujours la version créée par cette requête ; elle n’écrase donc pas une modification plus récente.
 
-### Q11 — How is rental-detail access controlled?
+### Q11 — Comment l’accès aux détails d’une location est-il contrôlé ?
 
-If a details action looks up a rental using only its ID, a customer can change the ID in the URL and read another customer’s record. That is an insecure direct object reference (IDOR), also described as broken object-level authorization.
+Si une action recherche une location uniquement par son identifiant, un client peut changer cet identifiant dans l’URL et consulter la location d’un autre client. Il s’agit d’une référence directe non sécurisée à un objet (IDOR), également décrite comme un défaut d’autorisation au niveau de l’objet.
 
-The service query now includes both the rental ID and the authenticated customer’s ID. A record owned by someone else is not returned, and the controller responds with `404 Not Found`, avoiding disclosure of whether another user’s rental exists.
+La requête du service vérifie maintenant à la fois l’identifiant de la location et l’identifiant du client authentifié. Une location appartenant à quelqu’un d’autre n’est pas renvoyée ; le contrôleur répond `404 Not Found`, sans révéler si la location d’un autre utilisateur existe.
 
-## LINQ deliverables and generated SQL
+## Requêtes LINQ et SQL généré
 
-`MovieService` contains the projection to `MovieListItemVm`, genre counts including empty genres, optional case-insensitive search filters, `Any`/`All` genre-deletion checks, grouped rental counts, cross-context never-rented lookup, and the average rentals-per-customer calculation. `RentalService` returns the latest rentals and combines rental history with movie titles using two queries.
+`MovieService` contient la projection vers `MovieListItemVm`, le comptage des films par genre y compris les genres vides, la recherche avec filtres optionnels insensibles à la casse, les vérifications `Any`/`All` pour la suppression d’un genre, le regroupement des locations, la recherche inter-contextes des films jamais loués et le calcul du nombre moyen de locations par client. `RentalService` renvoie les locations les plus récentes et associe l’historique aux titres avec deux requêtes.
 
-The available-films-by-genre page logs the SQL from `ToQueryString()`. This is the generated SQL from the local SQL Server run with genre 4, page 1 and page size 5:
+La page des films disponibles par genre écrit dans les logs le SQL obtenu avec `ToQueryString()`. Voici le SQL généré lors de l’exécution locale sur SQL Server pour le genre 4, la page 1 et une taille de page de 5 :
 
 ```sql
 DECLARE @genreId int = 4;
@@ -90,26 +90,26 @@ ORDER BY [m].[Name], [g].[Name]
 OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY
 ```
 
-`OFFSET` and `FETCH NEXT` are the database pagination produced by `Skip` and `Take`.
+`OFFSET` et `FETCH NEXT` correspondent à la pagination effectuée par `Skip` et `Take`.
 
-The mistake would be to materialize the query before paging:
+L’erreur serait de matérialiser la requête avant la pagination :
 
 ```csharp
 var allMatchingMovies = await query.ToListAsync();
 var page = allMatchingMovies.Skip(skip).Take(pageSize).ToList();
 ```
 
-`ToListAsync()` executes the SQL immediately. The later `Skip` and `Take` are LINQ-to-Objects operations, so they do not appear in the SQL and every matching row is transferred to the app. Keeping `Skip`/`Take` on the `IQueryable` produces the `OFFSET`/`FETCH NEXT` shown above.
+`ToListAsync()` exécute immédiatement le SQL. Les appels suivants à `Skip` et `Take` sont alors des opérations LINQ-to-Objects : ils n’apparaissent pas dans le SQL et toutes les lignes correspondantes sont transférées dans l’application. En gardant `Skip` et `Take` sur `IQueryable`, EF génère les clauses `OFFSET` et `FETCH NEXT` affichées ci-dessus.
 
-## Local setup
+## Configuration locale
 
-The project already uses the local SQL Server Edge and MongoDB Docker images. Start them with:
+Le projet utilise les images Docker SQL Server Edge et MongoDB déjà disponibles localement. Pour démarrer les conteneurs :
 
 ```bash
 docker compose up -d sqlserver mongo
 ```
 
-Apply migrations separately to each database:
+Appliquer séparément les migrations des trois bases :
 
 ```bash
 ./run.sh dotnet ef database update --context ApplicationDbContext
@@ -117,33 +117,33 @@ Apply migrations separately to each database:
 ./run.sh dotnet ef database update --context AppIdentityDbContext
 ```
 
-The admin password is deliberately not stored in source or `appsettings.json`. Set the bootstrap account in User Secrets, replacing the example values with your own:
+Le mot de passe administrateur n’est volontairement ni dans le code source ni dans `appsettings.json`. Il faut définir le compte initial dans User Secrets et remplacer les exemples par ses propres valeurs :
 
 ```bash
 dotnet user-secrets set "SeedAdmin:Email" "admin@example.com" --project tp_git.csproj
 dotnet user-secrets set "SeedAdmin:Password" "Choose-a-strong-password1" --project tp_git.csproj
 ```
 
-Restart the app after setting the secrets. It creates the `Admin` and `Customer` roles and adds the configured administrator to `Admin`. If no admin secrets are configured, it logs a warning and continues without creating an admin account.
+Redémarrer ensuite l’application. Elle crée les rôles `Admin` et `Customer`, puis ajoute l’administrateur configuré au rôle `Admin`. Si les identifiants ne sont pas définis, elle affiche un avertissement et démarre sans créer de compte administrateur.
 
-## Screenshots to add after the final run
+## Captures d’écran à ajouter après l’exécution finale
 
-I have not attached screenshots; these need to be captured with the account and browser session used for the submission:
+Je n’ai pas encore ajouté de captures. Elles sont à prendre avec le navigateur et les comptes utilisés pour la remise :
 
-- [ ] Anonymous catalogue view, with no “Mes locations” link.
-- [ ] Anonymous visit to `/Rental/MesLocations` redirected to Login.
-- [ ] Registration form showing City, followed by the created user/customer.
-- [ ] Customer rental succeeds once; trying the same unavailable movie is refused.
-- [ ] Customer rental history and a blocked attempt to view another customer’s rental URL.
-- [ ] Customer denied access to Genre/Create; admin successfully creates a genre.
-- [ ] Admin user list showing email and city.
-- [ ] SQL Server view of the `AspNet*` tables and `AspNetUsers.City`.
-- [ ] Application log or page showing the generated paginated SQL above.
+- [ ] Catalogue consulté sans connexion, sans lien « Mes locations ».
+- [ ] Visite anonyme de `/Rental/MesLocations` redirigée vers la connexion.
+- [ ] Formulaire d’inscription avec le champ Ville, puis vérification de la création de l’utilisateur et du client.
+- [ ] Première location réussie, puis refus de louer le même film devenu indisponible.
+- [ ] Historique d’un client et refus de consulter la location d’un autre client en changeant l’URL.
+- [ ] Accès client refusé à Genre/Create, puis création d’un genre par l’administrateur.
+- [ ] Liste des utilisateurs affichant l’e-mail et la ville pour l’administrateur.
+- [ ] Tables `AspNet*` et colonne `AspNetUsers.City` dans SQL Server.
+- [ ] Log ou page montrant le SQL paginé généré ci-dessus.
 
-For the submission, place image files in a `screenshots/` folder and add them here with Markdown image links.
+Pour la remise, placer les images dans un dossier `screenshots/`, puis les insérer ici avec des liens Markdown.
 
-## What did not work at first
+## Ce qui n’a pas marché au début
 
-The initial Identity setup had no Identity schema, so its stores could not work until a third context and migration were added. I generated and applied `IdentityInitial` separately from the catalog and rental migrations.
+Au départ, Identity n’avait pas de schéma en base. Il a donc fallu ajouter un troisième contexte et créer une migration dédiée avant de pouvoir utiliser ses stores. J’ai généré et appliqué `IdentityInitial` séparément des migrations du catalogue et des locations.
 
-The first browser check also showed the Identity registration page loading validation scripts before jQuery. I removed the duplicate Identity validation partial from that page; server-side validation remains in place, and the normal MVC forms still use the shared validation partial.
+Lors du premier contrôle dans le navigateur, la page d’inscription Identity chargeait ses scripts de validation avant jQuery. J’ai retiré de cette page la partial de validation en double ; la validation côté serveur reste active et les formulaires MVC continuent d’utiliser la partial partagée.
