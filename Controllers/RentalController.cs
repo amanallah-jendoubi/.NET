@@ -49,7 +49,13 @@ public sealed class RentalController(
             return Forbid();
 
         var rental = await rentalService.GetRentalDetailsAsync(id, customerId, cancellationToken);
-        return rental is null ? NotFound() : View(rental);
+        if (rental is null)
+        {
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return View("NotFound");
+        }
+
+        return View(rental);
     }
 
     private async Task<ApplicationUser?> GetCurrentUserAsync()

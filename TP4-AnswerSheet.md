@@ -126,21 +126,49 @@ dotnet user-secrets set "SeedAdmin:Password" "Choose-a-strong-password1" --proje
 
 Redémarrer ensuite l’application. Elle crée les rôles `Admin` et `Customer`, puis ajoute l’administrateur configuré au rôle `Admin`. Si les identifiants ne sont pas définis, elle affiche un avertissement et démarre sans créer de compte administrateur.
 
-## Captures d’écran à ajouter après l’exécution finale
+## Captures d’écran
 
-Je n’ai pas encore ajouté de captures. Elles sont à prendre avec le navigateur et les comptes utilisés pour la remise :
+Les captures de l’application ont été prises pendant l’exécution locale. Les deux images SQL sont des rendus de preuve : elles présentent les résultats réels, respectivement, de la requête `INFORMATION_SCHEMA` exécutée sur SQL Server et du journal `ToQueryString()` de l’application.
 
-- [ ] Catalogue consulté sans connexion, sans lien « Mes locations ».
-- [ ] Visite anonyme de `/Rental/MesLocations` redirigée vers la connexion.
-- [ ] Formulaire d’inscription avec le champ Ville, puis vérification de la création de l’utilisateur et du client.
-- [ ] Première location réussie, puis refus de louer le même film devenu indisponible.
-- [ ] Historique d’un client et refus de consulter la location d’un autre client en changeant l’URL.
-- [ ] Accès client refusé à Genre/Create, puis création d’un genre par l’administrateur.
-- [ ] Liste des utilisateurs affichant l’e-mail et la ville pour l’administrateur.
-- [ ] Tables `AspNet*` et colonne `AspNetUsers.City` dans SQL Server.
-- [ ] Log ou page montrant le SQL paginé généré ci-dessus.
+### Catalogue et inscription
 
-Pour la remise, placer les images dans un dossier `screenshots/`, puis les insérer ici avec des liens Markdown.
+![Catalogue consulté sans connexion : aucun lien Mes locations](./screenshots/01-catalogue-anonyme.png)
+
+![Accès anonyme à Mes locations redirigé vers la connexion](./screenshots/02-anonyme-redirige-login.png)
+
+![Formulaire d’inscription rempli, avec la ville](./screenshots/03-inscription-avec-ville.png)
+
+![Détails d’un film disponible pour un client connecté](./screenshots/04-film-disponible-client.png)
+
+### Locations et contrôle de propriété
+
+![Location réussie](./screenshots/05-location-reussie.png)
+
+![Nouvelle tentative refusée, car le film est déjà loué](./screenshots/06-location-deja-louee-refusee.png)
+
+![Un deuxième client effectue une location](./screenshots/07-location-second-client.png)
+
+![Un client ne peut pas consulter la location d’un autre : réponse 404](./screenshots/08-location-autre-client-refusee.png)
+
+### Autorisations et administration
+
+![Accès client refusé à la création d’un genre](./screenshots/09-client-refuse-genre-create.png)
+
+![Liste des utilisateurs avec leurs e-mails et leurs villes](./screenshots/10-admin-liste-utilisateurs.png)
+
+![Liste des clients créés](./screenshots/11-admin-liste-clients.png)
+
+![Formulaire administrateur de création d’un genre](./screenshots/12-admin-formulaire-genre.png)
+
+![Genre créé avec succès par l’administrateur](./screenshots/13-admin-genre-cree.png)
+
+### LINQ et base Identity
+
+![Films disponibles filtrés par genre avec pagination](./screenshots/14-films-disponibles-par-genre.png)
+
+![SQL généré par EF Core avec OFFSET et FETCH NEXT](./screenshots/15-sql-genere-toquerystring.png)
+
+![Tables AspNet et colonnes City et CustomerId dans la base CinemaIdentity](./screenshots/16-schema-identity-sqlserver.png)
 
 ## Ce qui n’a pas marché au début
 
